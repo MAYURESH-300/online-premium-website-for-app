@@ -30,7 +30,21 @@
         </div>
 
         <div id="featured-plan-container" class="featured-plan">
-            <!-- Rendered by app.js -->
+            <div class="plan-card highlighted">
+                <div class="badge">FEATURED (10 BUILDS / DAY)</div>
+                <div class="plan-name">Gold Plan</div>
+                <div class="plan-price">₹19 / month</div>
+                <ul class="features-list">
+                    <li>10 Cloud Builds Per Day for 30 Days</li>
+                    <li>Custom GitHub Server (GITHUB_REPO_2 & TOKEN)</li>
+                    <li>Firebase Subscription Online Verification</li>
+                    <li>Dual-Server Auto Round-Robin Switching</li>
+                    <li>Priority Build Queue & High Speed Cloud Runners</li>
+                </ul>
+                <button class="buy-btn highlight-btn" onclick="onSelectPlan('gold_plan')">
+                    Subscribe Gold Plan (₹19)
+                </button>
+            </div>
         </div>
 
         <div class="section-header">
@@ -39,7 +53,66 @@
         </div>
 
         <div id="plans-grid-container" class="plans-grid">
-            <!-- Rendered by app.js -->
+            <div class="plan-card">
+                <div class="badge">ONCE A MONTH</div>
+                <div class="plan-name">1-Day Pass</div>
+                <div class="plan-price">₹9 / 1 day</div>
+                <ul class="features-list">
+                    <li>200 Builds/Day Allowance</li>
+                    <li>Valid for 24 Hours</li>
+                    <li>Allowed Once Per Month Per Account</li>
+                    <li>Ultra High-Speed Build Runners</li>
+                </ul>
+                <button class="buy-btn" onclick="onSelectPlan('pass_1day')">
+                    Get 1-Day Pass (₹9)
+                </button>
+            </div>
+
+            <div class="plan-card highlighted">
+                <div class="badge">POPULAR - SAVE 50%</div>
+                <div class="plan-name">Monthly Unlimited</div>
+                <div class="plan-price">₹199 / first month</div>
+                <div class="plan-subtitle">₹399/month upon renewal</div>
+                <ul class="features-list">
+                    <li>200 Builds/Day Allowance</li>
+                    <li>Valid for 30 Days</li>
+                    <li>Introductory First Month Discount</li>
+                    <li>Priority Support & Zero Rate Limits</li>
+                </ul>
+                <button class="buy-btn highlight-btn" onclick="onSelectPlan('monthly_unlimited')">
+                    Subscribe Monthly (₹199)
+                </button>
+            </div>
+
+            <div class="plan-card">
+                <div class="badge">BEST VALUE - SAVE 40%</div>
+                <div class="plan-name">Yearly Pass</div>
+                <div class="plan-price">₹899 / first year</div>
+                <div class="plan-subtitle">₹1,499/year upon renewal</div>
+                <ul class="features-list">
+                    <li>200 Builds/Day Allowance for 365 Days</li>
+                    <li>Dedicated High-Speed 16GB RAM Runners</li>
+                    <li>Custom GitHub Action Workflows</li>
+                    <li>Priority Support & Full Updates</li>
+                </ul>
+                <button class="buy-btn" onclick="onSelectPlan('yearly_pass')">
+                    Subscribe Yearly (₹899)
+                </button>
+            </div>
+
+            <div class="plan-card">
+                <div class="badge">PERMANENT UNLOCK</div>
+                <div class="plan-name">Lifetime Access</div>
+                <div class="plan-price">₹4999 / one-time</div>
+                <ul class="features-list">
+                    <li>200 Builds/Day Allowance Permanent</li>
+                    <li>Pay Once, Use Forever Across All Devices</li>
+                    <li>All Future Features & Updates Included</li>
+                </ul>
+                <button class="buy-btn" onclick="onSelectPlan('lifetime_access')">
+                    Get Lifetime Access (₹4999)
+                </button>
+            </div>
         </div>
     </div>
 
