@@ -95,20 +95,31 @@ const PLANS = [
 
 let selectedPlanForCheckout = null;
 
-// Initialize Web UI
-document.addEventListener("DOMContentLoaded", () => {
+// Reliable Initialization across all DOM states & WebViews
+if (document.readyState === "complete" || document.readyState === "interactive") {
+    setTimeout(initApp, 1);
+} else {
+    document.addEventListener("DOMContentLoaded", initApp);
+    window.addEventListener("load", initApp);
+}
+
+function initApp() {
     renderUserStatus();
     renderPlans();
-});
+}
 
 function getActiveUserEmail() {
-    const urlParams = new URLSearchParams(window.location.search);
-    const emailFromUrl = urlParams.get("email");
+    try {
+        const urlParams = new URLSearchParams(window.location.search);
+        const emailFromUrl = urlParams.get("email");
 
-    if (emailFromUrl) {
-        return emailFromUrl;
-    } else if (window.AndroidBridge && window.AndroidBridge.getUserEmail) {
-        return window.AndroidBridge.getUserEmail() || "";
+        if (emailFromUrl) {
+            return emailFromUrl;
+        } else if (window.AndroidBridge && window.AndroidBridge.getUserEmail) {
+            return window.AndroidBridge.getUserEmail() || "";
+        }
+    } catch (e) {
+        console.error("Error reading user email:", e);
     }
     return "";
 }
