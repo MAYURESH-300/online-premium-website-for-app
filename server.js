@@ -19,6 +19,25 @@ app.get('/api/info', (req, res) => {
     });
 });
 
+// Build-credit endpoint. This logs/synchronizes a request only; production must verify the payment
+// signature with Razorpay before granting credits, and enforce balances in the build backend.
+app.post('/api/buy-credits', (req, res) => {
+    const { pack_id, credits, payment_id, simulation, email } = req.body;
+    const count = Number(credits);
+    if (!Number.isInteger(count) || count < 1 || count > 10000 || !payment_id) {
+        return res.status(400).json({ success: false, message: 'Invalid credit purchase request' });
+    }
+    console.log(`[BUILD CREDITS REQUEST] Pack: ${pack_id}, Credits: ${count}, Payment ID: ${payment_id}, Simulation: ${!!simulation}, Account: ${email || 'guest'}`);
+    res.json({
+        success: true,
+        verified: false,
+        message: 'Purchase request received. Verify payment before granting production credits.',
+        pack_id,
+        credits: count,
+        payment_id
+    });
+});
+
 // Mock Subscription Endpoint
 app.post('/api/buy', (req, res) => {
     const { plan_name, daily_limit, duration_days, payment_id } = req.body;

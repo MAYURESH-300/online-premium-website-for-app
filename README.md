@@ -87,3 +87,16 @@ When opened inside the Android app's `WebsiteActivity`:
 1. The app injects a native `window.AndroidBridge` object into the web page.
 2. When a user purchases a plan, `confirmPayment()` or native Razorpay triggers `window.AndroidBridge.onPremiumPurchased(...)`.
 3. Native Android stores the user's plan in SharedPreferences (`persistent_daily_quota_store`) and Firebase Realtime Database (`users/{uid}/subscription`), instantly upgrading the user's daily build quota.
+
+## Build credits and Android integration
+
+The portal now includes horizontally scrollable build-credit packs above Gold and Platinum memberships. The browser preview stores its displayed credit balance in `localStorage` (`apk_build_credits`). This is for UI/demo continuity only and is not secure quota enforcement.
+
+For native Android integration, implement these optional JavaScript bridge methods in the app's WebView bridge:
+
+- `startCreditPurchase(packId, credits, amountInPaise)` — start the native payment flow for a credit pack.
+- `onCreditsPurchased(creditsAdded, newBalance, paymentId)` — send a verified purchase to the app and persist it against the signed-in account.
+
+The existing membership bridge methods remain supported: `startRazorpayPayment(...)` and `onPremiumPurchased(...)`.
+
+**Production requirement:** the Razorpay handler in a website is not proof of payment. Verify the Razorpay payment signature on a trusted server before adding credits or changing a quota. `/api/buy-credits` currently validates request shape and logs the request, but intentionally returns `verified: false`; it does not grant authoritative server-side credits. The build service must deduct one credit when a build is accepted after the user's daily allowance is exhausted.

@@ -3,132 +3,55 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>APK Creator Pro - Premium Plans</title>
+    <meta name="theme-color" content="#090909">
+    <title>APK Creator Pro — Plans & Build Credits</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
     <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 </head>
 <body>
-    <div class="container">
-        <header>
-            <div class="logo-title">
-                <span class="logo-icon">★</span>
-                <span>APK Creator Pro Subscriptions</span>
-            </div>
-            <p class="subtitle">Select a plan to increase your daily APK build allowance and unlock custom GitHub runners.</p>
+    <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+    <main class="container">
+        <header class="hero">
+            <div class="brand-mark" aria-hidden="true"><span>✦</span></div>
+            <div class="eyebrow"><span class="eyebrow-line"></span> APK CREATOR PRO <span class="eyebrow-line"></span></div>
+            <h1>Build without <span>limits.</span></h1>
+            <p class="subtitle">More builds. Faster workflows. Plans designed for developers who ship.</p>
+            <div class="trust-row"><span><i></i> Flexible build credits</span><span><i></i> Secure checkout</span><span><i></i> Made for builders</span></div>
         </header>
 
-        <div class="user-status-card">
-            <div class="user-info">
-                Account: <span id="user-email" class="user-email">Guest User</span>
-            </div>
-            <div id="user-status" class="active-plan-badge">Status: Free Tier (3 Builds/Day)</div>
-        </div>
+        <section class="user-status-card" aria-label="Account status">
+            <div class="account-icon">◉</div>
+            <div class="user-info"><span class="muted-label">SIGNED IN AS</span><strong id="user-email" class="user-email">Guest User</strong></div>
+            <div class="status-divider"></div>
+            <div class="status-info"><span class="muted-label">CURRENT PLAN</span><strong id="user-status" class="active-plan-badge">Free Tier · 3 builds/day</strong></div>
+            <div class="credits-status"><span class="credits-symbol">✦</span><div><span class="muted-label">AVAILABLE CREDITS</span><strong id="user-credits">0 builds</strong></div></div>
+        </section>
 
-        <div class="section-header">
-            <div class="section-title">Featured Gold Plan</div>
-            <div class="section-desc">Budget-friendly daily cloud build plan</div>
-        </div>
+        <section class="section-block credits-section">
+            <div class="section-heading"><div><div class="section-kicker">NEED A FEW MORE BUILDS?</div><h2>Top up with <span>build credits</span></h2><p>Buy extra builds whenever your daily quota runs out. Credits are separate from your plan.</p></div><div class="scroll-hint"><span>SCROLL TO EXPLORE</span><span class="scroll-arrows">← &nbsp; →</span></div></div>
+            <div id="credits-grid-container" class="horizontal-plans" aria-label="Build credit packs"></div>
+            <p class="fine-print">Credit balance shown here is stored locally unless your app/backend syncs it. Payment confirmation and quota enforcement should be verified server-side in production.</p>
+        </section>
 
-        <div id="featured-plan-container" class="featured-plan">
-            <div class="plan-card highlighted">
-                <div class="badge">FEATURED (10 BUILDS / DAY)</div>
-                <div class="plan-name">Gold Plan</div>
-                <div class="plan-price">₹19 / month</div>
-                <ul class="features-list">
-                    <li>10 Cloud Builds Per Day for 30 Days</li>
-                    <li>Custom GitHub Server (GITHUB_REPO_2 & TOKEN)</li>
-                    <li>Firebase Subscription Online Verification</li>
-                    <li>Dual-Server Auto Round-Robin Switching</li>
-                    <li>Priority Build Queue & High Speed Cloud Runners</li>
-                </ul>
-                <button class="buy-btn highlight-btn" onclick="onSelectPlan('gold_plan')">
-                    Subscribe Gold Plan (₹19)
-                </button>
-            </div>
-        </div>
+        <section class="section-block">
+            <div class="section-heading"><div><div class="section-kicker">A SMARTER WAY TO BUILD</div><h2>Choose your <span>membership</span></h2><p>Upgrade your daily allowance and unlock a smoother cloud-build workflow.</p></div></div>
+            <div class="featured-plan" id="featured-plan-container"></div>
+        </section>
 
-        <div class="section-header">
-            <div class="section-title">Platinum High-Volume Plans</div>
-            <div class="section-desc">200 builds/day allowance for active power developers</div>
-        </div>
+        <section class="section-block platinum-section">
+            <div class="section-heading"><div><div class="section-kicker">FOR POWER USERS</div><h2>Platinum <span>plans</span></h2><p>Higher daily limits for ambitious projects and frequent releases.</p></div></div>
+            <div id="plans-grid-container" class="plans-grid"></div>
+        </section>
+        <footer class="site-footer"><span class="footer-star">✦</span> Built for the next thing you ship. <span class="footer-right">APK CREATOR PRO</span></footer>
+    </main>
 
-        <div id="plans-grid-container" class="plans-grid">
-            <div class="plan-card">
-                <div class="badge">ONCE A MONTH</div>
-                <div class="plan-name">1-Day Pass</div>
-                <div class="plan-price">₹9 / 1 day</div>
-                <ul class="features-list">
-                    <li>200 Builds/Day Allowance</li>
-                    <li>Valid for 24 Hours</li>
-                    <li>Allowed Once Per Month Per Account</li>
-                    <li>Ultra High-Speed Build Runners</li>
-                </ul>
-                <button class="buy-btn" onclick="onSelectPlan('pass_1day')">
-                    Get 1-Day Pass (₹9)
-                </button>
-            </div>
-
-            <div class="plan-card highlighted">
-                <div class="badge">POPULAR - SAVE 50%</div>
-                <div class="plan-name">Monthly Unlimited</div>
-                <div class="plan-price">₹199 / first month</div>
-                <div class="plan-subtitle">₹399/month upon renewal</div>
-                <ul class="features-list">
-                    <li>200 Builds/Day Allowance</li>
-                    <li>Valid for 30 Days</li>
-                    <li>Introductory First Month Discount</li>
-                    <li>Priority Support & Zero Rate Limits</li>
-                </ul>
-                <button class="buy-btn highlight-btn" onclick="onSelectPlan('monthly_unlimited')">
-                    Subscribe Monthly (₹199)
-                </button>
-            </div>
-
-            <div class="plan-card">
-                <div class="badge">BEST VALUE - SAVE 40%</div>
-                <div class="plan-name">Yearly Pass</div>
-                <div class="plan-price">₹899 / first year</div>
-                <div class="plan-subtitle">₹1,499/year upon renewal</div>
-                <ul class="features-list">
-                    <li>200 Builds/Day Allowance for 365 Days</li>
-                    <li>Dedicated High-Speed 16GB RAM Runners</li>
-                    <li>Custom GitHub Action Workflows</li>
-                    <li>Priority Support & Full Updates</li>
-                </ul>
-                <button class="buy-btn" onclick="onSelectPlan('yearly_pass')">
-                    Subscribe Yearly (₹899)
-                </button>
-            </div>
-
-            <div class="plan-card">
-                <div class="badge">PERMANENT UNLOCK</div>
-                <div class="plan-name">Lifetime Access</div>
-                <div class="plan-price">₹4999 / one-time</div>
-                <ul class="features-list">
-                    <li>200 Builds/Day Allowance Permanent</li>
-                    <li>Pay Once, Use Forever Across All Devices</li>
-                    <li>All Future Features & Updates Included</li>
-                </ul>
-                <button class="buy-btn" onclick="onSelectPlan('lifetime_access')">
-                    Get Lifetime Access (₹4999)
-                </button>
-            </div>
-        </div>
+    <div id="payment-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-plan-name">
+        <div class="modal-content"><div class="modal-icon">✦</div><div id="modal-plan-name" class="modal-title">Plan Name</div><div id="modal-plan-price" class="modal-price">Price</div><p class="modal-text">Razorpay checkout is unavailable. This local preview can simulate activation for UI testing only; it does not verify or collect a real payment.</p><div class="modal-buttons"><button class="modal-btn modal-cancel" onclick="closeModal()">Cancel</button><button class="modal-btn modal-confirm" onclick="confirmPayment()">Simulate activation</button></div></div>
     </div>
-
-    <!-- Fallback Offline Payment Simulation Modal -->
-    <div id="payment-modal" class="modal-overlay">
-        <div class="modal-content">
-            <div id="modal-plan-name" class="modal-title">Plan Name</div>
-            <div id="modal-plan-price" style="color: #4fc1ff; font-weight: bold; font-size: 20px; margin-bottom: 10px;">Price</div>
-            <p class="modal-text">Razorpay Checkout SDK is offline. Click "Complete Purchase" to simulate instant activation and sync build limits to APK Creator.</p>
-            <div class="modal-buttons">
-                <button class="modal-btn modal-cancel" onclick="closeModal()">Cancel</button>
-                <button class="modal-btn modal-confirm" onclick="confirmPayment()">Complete Purchase</button>
-            </div>
-        </div>
-    </div>
-
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
     <script src="app.js"></script>
 </body>
 </html>
