@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#090909">
+    <meta name="build-api-base" content="https://YOUR-BACKEND-URL">
     <title>APK Creator Pro — Plans & Build Credits</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -47,6 +48,17 @@
         </section>
         <footer class="site-footer"><span class="footer-star">✦</span> Built for the next thing you ship. <span class="footer-right">APK CREATOR PRO</span></footer>
     </main>
+
+    <div id="login-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="login-modal-title">
+        <div class="modal-content login-modal-content">
+            <button type="button" class="login-close" aria-label="Close login panel" onclick="closeLoginPanel()">×</button>
+            <div class="modal-icon">✦</div>
+            <div id="login-modal-title" class="modal-title">Sign in to continue</div>
+            <p class="modal-text">Choose your Google account to link your purchases, subscription, and build credits. No manual email entry is required.</p>
+            <button id="login-google-button" type="button" class="buy-btn highlight-btn login-google-button" onclick="window.signInWithGoogle ? window.signInWithGoogle() : (document.getElementById('login-modal-error').textContent='Firebase login is not ready. Check your configuration.')">Continue with Google</button>
+            <p id="login-modal-error" class="login-modal-error" role="status" aria-live="polite"></p>
+        </div>
+    </div>
 
     <div id="payment-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-plan-name">
         <div class="modal-content"><div class="modal-icon">✦</div><div id="modal-plan-name" class="modal-title">Plan Name</div><div id="modal-plan-price" class="modal-price">Price</div><p class="modal-text">Razorpay checkout is unavailable. This local preview can simulate activation for UI testing only; it does not verify or collect a real payment.</p><div class="modal-buttons"><button class="modal-btn modal-cancel" onclick="closeModal()">Cancel</button><button class="modal-btn modal-confirm" onclick="confirmPayment()">Simulate activation</button></div></div>

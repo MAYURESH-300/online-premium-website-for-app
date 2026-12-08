@@ -16,6 +16,18 @@ const CREDIT_PACKS = [
 ];
 let selectedPurchase = null;
 let toastTimer = null;
+let waitingForLogin = false;
+window.showLoginPanel = function () {
+  const modal = document.getElementById("login-modal");
+  const error = document.getElementById("login-modal-error");
+  if (error) error.textContent = "";
+  if (modal) modal.classList.add("active");
+};
+window.closeLoginPanel = function (preservePendingPurchase = false) {
+  const modal = document.getElementById("login-modal");
+  if (modal) modal.classList.remove("active");
+  if (!preservePendingPurchase) waitingForLogin = false;
+};
 
 function initApp(){ renderUserStatus(); renderPlans(); renderCreditPacks(); }
 if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", initApp, {once:true}); else initApp();
@@ -24,66 +36,52 @@ function getActiveUserEmail(){
   try {
     if(window.apkFirebaseUser && window.apkFirebaseUser.email) return window.apkFirebaseUser.email;
     if(window.AndroidBridge && typeof window.AndroidBridge.getUserEmail === "function") return window.AndroidBridge.getUserEmail() || "";
-  } catch(e){ console.warn("Could not read authenticated account", e); }
+  } catch(error){ console.warn("Unable to read authenticated account", error); }
   return "";
 }
-function requireSignedInForPurchase(){
-  if(getActiveUserEmail()) return true;
-  if(window.APKCreatorAuth && typeof window.APKCreatorAuth.requireSignIn === "function"){
-    window.APKCreatorAuth.requireSignIn();
-  } else {
-    showToast("Please sign in with Google before purchasing.");
-  }
-  return false;
-}
 function getCreditBalance(){
-  const user = window.apkFirebaseUser;
-  const androidEmail = (() => { try { return window.AndroidBridge && window.AndroidBridge.getUserEmail ? window.AndroidBridge.getUserEmail() : ""; } catch (_) { return ""; } })();
-  // On the website, Firebase's per-user database value is authoritative.
-  // Never reuse localStorage from a different or signed-out account.
-  if (user && window.apkRemoteAccountState && window.apkRemoteAccountState.uid === user.uid) {
-    return Math.max(0, Number(window.apkRemoteAccountState.credits || 0));
-  }
-  if (user) return 0;
-  if (androidEmail) return Math.max(0, Number(localStorage.getItem("apk_build_credits") || 0));
-  return 0;
+  const state = window.apkRemoteAccountState;
+  if (!state || !state.uid || state.loading || state.creditsError) return 0;
+  return Math.max(0, Number(state.credits || 0));
 }
 function renderUserStatus(){
   const user = window.apkFirebaseUser || null;
-  let androidEmail = "";
-  try { if (window.AndroidBridge && typeof window.AndroidBridge.getUserEmail === "function") androidEmail = window.AndroidBridge.getUserEmail() || ""; } catch (_) {}
-  const signedIn = !!user || !!androidEmail;
-  const email = (user && user.email) || androidEmail || "Guest User";
-  const emailEl=document.getElementById("user-email"); if(emailEl)emailEl.textContent=email;
-
-  const remote = window.apkRemoteAccountState;
-  let planName = "Free Tier";
-  let limit = 3;
-  if (user) {
-    if (remote && remote.uid === user.uid && remote.loading) {
-      planName = "Loading account…";
-    } else if (remote && remote.uid === user.uid && remote.subscription) {
-      const sub = remote.subscription;
-      const expires = Number(sub.subscription_expires_at || 0);
-      const candidate = String(sub.plan_type || "free");
-      if (candidate.toLowerCase() !== "free" && expires > Date.now()) {
-        planName = candidate;
-        limit = Math.max(1, Number(sub.daily_build_limit || 3));
-      }
+  const state = window.apkRemoteAccountState || {uid:null,loading:false,credits:0,subscription:null,subscriptionError:null,creditsError:null,error:null};
+  const email = getActiveUserEmail() || "Guest User";
+  const emailEl = document.getElementById("user-email");
+  if (emailEl) emailEl.textContent = email;
+  let planText = "You are on the Free plan · 3 builds/day";
+  if (user && state.uid === user.uid) {
+    if (state.loading) planText = "Loading account data…";
+    else if (state.subscriptionError) planText = "Unable to load subscription · check database rules";
+    else if (state.subscription) {
+      const sub = state.subscription;
+      const plan = String(sub.plan_type || "Premium");
+      const limit = Number(sub.daily_build_limit || 3);
+      planText = `${plan} · ${limit} builds/day`;
     }
-  } else if (androidEmail) {
-    planName = localStorage.getItem("apk_active_plan") || "Free Tier";
-    const expiry = Number(localStorage.getItem("apk_plan_expires_at") || 0);
-    if (expiry && expiry <= Date.now() && planName !== "Lifetime Access") planName = "Free Tier";
-    limit = Number(localStorage.getItem("apk_plan_daily_limit") || 3);
+    // Credits alone do not count as a subscription: credit-only accounts remain on Free.
   }
-  const status=document.getElementById("user-status");
-  if(status) status.textContent = planName === "Free Tier" ? "Free Tier · 3 builds/day" : (planName === "Loading account…" ? planName : `${planName} · ${limit} builds/day`);
-  const balance = getCreditBalance();
-  const credits=document.getElementById("user-credits"); if(credits)credits.textContent=`${balance} ${balance===1?"build":"builds"}`;
+  const status = document.getElementById("user-status");
+  if (status) status.textContent = planText;
+  const creditEl = document.getElementById("user-credits");
+  if (creditEl) {
+    if (!user) creditEl.textContent = "0 builds";
+    else if (state.uid !== user.uid || state.loading) creditEl.textContent = "Loading…";
+    else if (state.creditsError) creditEl.textContent = "Unable to load";
+    else creditEl.textContent = `${getCreditBalance()} ${getCreditBalance() === 1 ? "build" : "builds"}`;
+  }
 }
-window.addEventListener("apkcreator-auth-changed", function(){ renderUserStatus(); });
-
+window.addEventListener("apkcreator-auth-changed", function (event) {
+  renderUserStatus();
+  const user = event.detail && event.detail.user;
+  if (user && waitingForLogin && selectedPurchase) {
+    const purchase = selectedPurchase;
+    waitingForLogin = false;
+    window.closeLoginPanel();
+    beginCheckout(purchase);
+  }
+});
 function renderPlans(){
   const featured=document.getElementById("featured-plan-container"), grid=document.getElementById("plans-grid-container"); if(!featured||!grid)return;
   featured.replaceChildren(); grid.replaceChildren();
@@ -114,46 +112,115 @@ function renderCreditPacks(){
     container.appendChild(card);
   });
 }
-function onSelectPlan(planId){if(!requireSignedInForPurchase())return;const plan=PLANS.find(p=>p.id===planId);if(!plan)return;selectedPurchase={...plan,purchaseType:"plan"};
-  if(window.AndroidBridge&&typeof window.AndroidBridge.startRazorpayPayment==="function"){
-    window.AndroidBridge.startRazorpayPayment(plan.name,plan.amountInPaise,plan.dailyLimit,plan.durationDays);return;
+function isSignedInForPurchase(){
+  if (window.apkFirebaseUser && window.apkFirebaseUser.uid) return true;
+  try { return !!(window.AndroidBridge && typeof window.AndroidBridge.getUserEmail === "function" && window.AndroidBridge.getUserEmail()); }
+  catch (_) { return false; }
+}
+function requestLoginForPurchase(item){
+  selectedPurchase = item;
+  waitingForLogin = true;
+  if (window.showLoginPanel) window.showLoginPanel();
+  else showToast("Sign in with Google before purchasing.");
+}
+function onSelectPlan(planId){
+  const plan = PLANS.find(item => item.id === planId);
+  if (!plan) return;
+  selectedPurchase = {...plan, purchaseType:"plan"};
+  if (!isSignedInForPurchase()) { requestLoginForPurchase(selectedPurchase); return; }
+  if (window.AndroidBridge && typeof window.AndroidBridge.startRazorpayPayment === "function") {
+    window.AndroidBridge.startRazorpayPayment(plan.name, plan.amountInPaise, plan.dailyLimit, plan.durationDays);
+    return;
   }
   beginCheckout(selectedPurchase);
 }
-function onSelectCreditPack(packId){if(!requireSignedInForPurchase())return;const pack=CREDIT_PACKS.find(p=>p.id===packId);if(!pack)return;selectedPurchase={...pack,name:pack.name,priceText:pack.priceText,purchaseType:"credits",dailyLimit:0,durationDays:0};
-  if(window.AndroidBridge&&typeof window.AndroidBridge.startCreditPurchase==="function"){
-    window.AndroidBridge.startCreditPurchase(pack.id,pack.credits,pack.amountInPaise);return;
+function onSelectCreditPack(packId){
+  const pack = CREDIT_PACKS.find(item => item.id === packId);
+  if (!pack) return;
+  selectedPurchase = {...pack, name:pack.name, priceText:pack.priceText, purchaseType:"credits", dailyLimit:0, durationDays:0};
+  if (!isSignedInForPurchase()) { requestLoginForPurchase(selectedPurchase); return; }
+  if (window.AndroidBridge && typeof window.AndroidBridge.startCreditPurchase === "function") {
+    window.AndroidBridge.startCreditPurchase(pack.id, pack.credits, pack.amountInPaise);
+    return;
   }
   beginCheckout(selectedPurchase);
 }
-function beginCheckout(item){
-  if(typeof window.Razorpay!=="undefined"){
-    const options={key:"rzp_test_U4fzjDQVLPkzcX",amount:item.amountInPaise,currency:"INR",name:"APK Creator Pro",description:item.purchaseType==="credits"?`${item.credits} additional build credits`:`${item.name} subscription`,theme:{color:"#e8c56f"},prefill:{email:getActiveUserEmail()},handler:function(response){onPaymentSuccess(item,response.razorpay_payment_id);},modal:{ondismiss:function(){selectedPurchase=null;}}};
-    try{new Razorpay(options).open();return;}catch(err){console.warn("Checkout could not be opened",err);}
+function getBuildApiBase(){
+  const meta = document.querySelector('meta[name="build-api-base"]');
+  const value = meta && meta.content ? meta.content.trim() : "";
+  if (value && !value.includes("YOUR-BACKEND-URL")) return value.replace(/\/$/, "");
+  if (["localhost", "127.0.0.1"].includes(window.location.hostname)) return window.location.origin;
+  throw new Error("Payment backend URL is not configured. Set the build-api-base meta tag to your deployed Node backend HTTPS URL.");
+}
+async function apiRequest(path, payload){
+  const user = window.apkFirebaseUser;
+  if (!user) throw new Error("Sign in with Google before purchasing.");
+  const token = await user.getIdToken();
+  const response = await fetch(getBuildApiBase() + path, {
+    method:"POST", headers:{"Content-Type":"application/json", "Authorization":"Bearer " + token}, body:JSON.stringify(payload)
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.message || `Backend request failed (${response.status}). Check /api/health.`);
+  return data;
+}
+async function beginCheckout(item){
+  if (!window.apkFirebaseUser) { requestLoginForPurchase(item); return; }
+  if (typeof window.Razorpay !== "function") { showToast("Razorpay Checkout did not load. Refresh and try again."); return; }
+  try {
+    const order = await apiRequest("/api/orders", {product_id:item.id});
+    const options = {
+      key:order.key_id, order_id:order.order_id, amount:order.amount, currency:order.currency || "INR",
+      name:"APK Creator Pro", description:item.purchaseType === "credits" ? `${item.credits} additional build credits` : `${item.name} subscription`,
+      theme:{color:"#ff9b45"}, prefill:{email:window.apkFirebaseUser.email || ""},
+      handler:async function(response){
+        try {
+          const verified = await apiRequest("/api/payments/verify", {
+            razorpay_payment_id:response.razorpay_payment_id,
+            razorpay_order_id:response.razorpay_order_id,
+            razorpay_signature:response.razorpay_signature
+          });
+          showToast(verified.message || "Payment verified and account updated.");
+          await refreshRemoteAccount();
+        } catch(error) {
+          console.error("Payment verification failed", error);
+          showToast("Payment is not yet confirmed in your account: " + error.message);
+        }
+      },
+      modal:{ondismiss:function(){selectedPurchase=null;}}
+    };
+    new window.Razorpay(options).open();
+  } catch(error) {
+    console.error("Checkout setup failed", error);
+    showToast(error.message || "Unable to start checkout. Check backend settings.");
   }
-  openFallbackModal(item);
 }
-function openFallbackModal(item){const modal=document.getElementById("payment-modal");const name=document.getElementById("modal-plan-name"),price=document.getElementById("modal-plan-price"),message=document.querySelector(".modal-text"),confirm=document.querySelector(".modal-confirm");
-  if(name)name.textContent=item.purchaseType==="credits"?`${item.credits} Build Credits`:item.name;if(price)price.textContent=item.priceText;
-  if(message)message.textContent="Razorpay checkout is unavailable. You can simulate activation for local UI testing only; this does not collect or verify a real payment.";if(confirm)confirm.textContent="Simulate activation";if(modal)modal.classList.add("active");
+async function refreshRemoteAccount(){
+  const user = window.apkFirebaseUser;
+  if (!user || !window.apkFirebase || !window.apkFirebase.database) return;
+  window.apkRemoteAccountState = {uid:user.uid,loading:true,credits:0,subscription:null,subscriptionError:null,creditsError:null,error:null};
+  renderUserStatus();
+  const results = await Promise.allSettled([
+    window.apkFirebase.database.ref("users/" + user.uid + "/subscription").once("value"),
+    window.apkFirebase.database.ref("users/" + user.uid + "/credits/balance").once("value")
+  ]);
+  if (!window.apkFirebaseUser || window.apkFirebaseUser.uid !== user.uid) return;
+  let sub = null, credits = 0, subscriptionError = null, creditsError = null;
+  if (results[0].status === "fulfilled") sub = results[0].value.val() || null;
+  else subscriptionError = results[0].reason && (results[0].reason.code || results[0].reason.message) || "subscription-read-failed";
+  if (results[1].status === "fulfilled") credits = Math.max(0, Number(results[1].value.val() || 0));
+  else creditsError = results[1].reason && (results[1].reason.code || results[1].reason.message) || "credits-read-failed";
+  const expires = Number(sub && sub.subscription_expires_at || 0);
+  const name = String(sub && sub.plan_type || "free");
+  if (!sub || name.toLowerCase() === "free" || (!/lifetime/i.test(name) && (!expires || expires <= Date.now()))) sub = null;
+  window.apkRemoteAccountState = {uid:user.uid,loading:false,credits,subscription:sub,subscriptionError,creditsError,error:subscriptionError||creditsError};
+  renderUserStatus();
 }
+function openFallbackModal(item){requestLoginForPurchase(item);}
 function closeModal(){const modal=document.getElementById("payment-modal");if(modal)modal.classList.remove("active");selectedPurchase=null;}
-function confirmPayment(){if(!selectedPurchase)return;const item=selectedPurchase;const mockId="test_only_"+Math.random().toString(36).slice(2,10);closeModal();onPaymentSuccess(item,mockId,true);}
+function confirmPayment(){closeModal();showToast("Simulated payment is disabled. No subscription or credits were added.");}
 async function onPaymentSuccess(item,paymentId,isSimulation=false){
-  if(!item||!paymentId)return;
-  if(item.purchaseType==="credits"){
-    const newBalance=getCreditBalance()+Number(item.credits||0);localStorage.setItem("apk_build_credits",String(newBalance));
-    if(window.AndroidBridge&&typeof window.AndroidBridge.onCreditsPurchased==="function"){
-      window.AndroidBridge.onCreditsPurchased(Number(item.credits),newBalance,paymentId);
-    } else {
-      try{await fetch('/api/buy-credits',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pack_id:item.id,credits:Number(item.credits),payment_id:paymentId,simulation:!!isSimulation,email:getActiveUserEmail()})});}catch(err){console.warn('Credit balance API sync unavailable',err);}
-    }
-    renderUserStatus();showToast(isSimulation?`Preview only: ${item.credits} credits added locally. No real payment was made.`:`${item.credits} build credits added.`);return;
-  }
-  const expiresAt=Date.now()+(Number(item.durationDays)*86400000);
-  localStorage.setItem("apk_active_plan",item.name);localStorage.setItem("apk_plan_expires_at",String(expiresAt));localStorage.setItem("apk_plan_daily_limit",String(item.dailyLimit));
-  if(window.AndroidBridge&&typeof window.AndroidBridge.onPremiumPurchased==="function")window.AndroidBridge.onPremiumPurchased(item.name,item.dailyLimit,expiresAt,paymentId);
-  else {try{await fetch('/api/buy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({plan_name:item.name,daily_limit:item.dailyLimit,duration_days:item.durationDays,payment_id:paymentId,simulation:!!isSimulation,email:getActiveUserEmail()})});}catch(err){console.warn('Subscription API sync unavailable',err);}}
-  renderUserStatus();showToast(isSimulation?`Preview only: ${item.name} activated locally. No real payment was made.`:`${item.name} purchase received.`);
+  // Benefits must be applied only by the trusted backend after payment verification.
+  if (isSimulation) { showToast("Simulation cannot add credits or activate a subscription."); return; }
+  showToast("The backend must verify the payment before your account is updated.");
 }
 function showToast(message){const toast=document.getElementById("toast");if(!toast)return;toast.textContent=message;toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),4500);}
