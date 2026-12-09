@@ -118,7 +118,7 @@ function healthState() {
   };
 }
 
-app.get('rzp_test_U4fzjDQVLPkzcX', (_req, res) => {
+app.get('/api/health', (_req, res) => {
   const state = healthState();
   res.status(state.firebaseAdmin && state.razorpayConfigured ? 200 : 503).json(state);
 });
