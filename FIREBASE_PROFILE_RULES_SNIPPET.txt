@@ -1,0 +1,22 @@
+FIREBASE REALTIME DATABASE PROFILE RULES (MERGE SNIPPET)
+
+Do not paste this as a complete replacement if your database already has rules.
+Merge the "profile" block under the existing "rules.users.$uid" path, preserving all existing rules.
+If you have no existing rules, review the complete rules with the project owner before deploying.
+
+"profile": {
+  ".read": "auth != null && auth.uid === $uid",
+  ".write": "auth != null && auth.uid === $uid",
+  ".validate": "newData.hasChildren(['uid', 'email']) && newData.child('uid').val() === auth.uid && newData.child('email').val() === auth.token.email",
+  "uid": { ".validate": "newData.isString() && newData.val() === auth.uid" },
+  "email": { ".validate": "newData.isString() && newData.val() === auth.token.email" },
+  "displayName": { ".validate": "newData.isString() || !newData.exists()" },
+  "photoURL": { ".validate": "newData.isString() || !newData.exists()" },
+  "providerId": { ".validate": "newData.isString() || !newData.exists()" },
+  "createdAt": { ".validate": "newData.isNumber() || !newData.exists()" },
+  "lastLoginAt": { ".validate": "newData.isNumber() || !newData.exists()" },
+  "updatedAt": { ".validate": "newData.isNumber() || !newData.exists()" }
+}
+
+This only permits a signed-in user to read/write their own profile. It does not grant permission to write subscriptions, payment records, or credit balances.
+Those should be written by a trusted backend after server-side payment verification.
