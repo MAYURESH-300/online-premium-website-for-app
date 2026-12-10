@@ -123,28 +123,56 @@ function requestLoginForPurchase(item){
   if (window.showLoginPanel) window.showLoginPanel();
   else showToast("Sign in with Google before purchasing.");
 }
+function showCheckoutLoader(title, message) {
+  const modal = document.getElementById("checkout-loader");
+  const titleEl = document.getElementById("checkout-loader-title");
+  const textEl = document.getElementById("checkout-loader-text");
+  if (titleEl) titleEl.textContent = title || "Connecting to Server...";
+  if (textEl) textEl.textContent = message || "Waking up payment server (may take 15-30s on cold start)...";
+  if (modal) modal.classList.add("active");
+}
+
+function hideCheckoutLoader() {
+  const modal = document.getElementById("checkout-loader");
+  if (modal) modal.classList.remove("active");
+}
+
 function onSelectPlan(planId){
   const plan = PLANS.find(item => item.id === planId);
   if (!plan) return;
   selectedPurchase = {...plan, purchaseType:"plan"};
-  if (!isSignedInForPurchase()) { requestLoginForPurchase(selectedPurchase); return; }
-  if (window.AndroidBridge && typeof window.AndroidBridge.startRazorpayPayment === "function") {
-    window.AndroidBridge.startRazorpayPayment(plan.name, plan.amountInPaise, plan.dailyLimit, plan.durationDays);
+
+  const bridge = window.AndroidBridge || window.Android || window.MobileBridge;
+  if (bridge && typeof bridge.startRazorpayPayment === "function") {
+    bridge.startRazorpayPayment(plan.name, plan.amountInPaise, plan.dailyLimit, plan.durationDays);
     return;
   }
+
+  if (!isSignedInForPurchase()) { requestLoginForPurchase(selectedPurchase); return; }
   beginCheckout(selectedPurchase);
 }
+
 function onSelectCreditPack(packId){
   const pack = CREDIT_PACKS.find(item => item.id === packId);
   if (!pack) return;
   selectedPurchase = {...pack, name:pack.name, priceText:pack.priceText, purchaseType:"credits", dailyLimit:0, durationDays:0};
-  if (!isSignedInForPurchase()) { requestLoginForPurchase(selectedPurchase); return; }
-  if (window.AndroidBridge && typeof window.AndroidBridge.startCreditPurchase === "function") {
-    window.AndroidBridge.startCreditPurchase(pack.id, pack.credits, pack.amountInPaise);
-    return;
+
+  const bridge = window.AndroidBridge || window.Android || window.MobileBridge;
+  if (bridge) {
+    if (typeof bridge.startCreditPurchase === "function") {
+      bridge.startCreditPurchase(pack.id, pack.credits, pack.amountInPaise);
+      return;
+    }
+    if (typeof bridge.startRazorpayPayment === "function") {
+      bridge.startRazorpayPayment("Credit Pack (" + pack.credits + " builds)", pack.amountInPaise, pack.credits, 3650);
+      return;
+    }
   }
+
+  if (!isSignedInForPurchase()) { requestLoginForPurchase(selectedPurchase); return; }
   beginCheckout(selectedPurchase);
 }
+
 function getBuildApiBase(){
   const meta = document.querySelector('meta[name="build-api-base"]');
   const value = meta && meta.content ? meta.content.trim() : "";
@@ -152,6 +180,7 @@ function getBuildApiBase(){
   if (["localhost", "127.0.0.1"].includes(window.location.hostname)) return window.location.origin;
   throw new Error("Payment backend URL is not configured. Set the build-api-base meta tag to your deployed Node backend HTTPS URL.");
 }
+
 async function apiRequest(path, payload){
   const user = window.apkFirebaseUser;
   if (!user) throw new Error("Sign in with Google before purchasing.");
@@ -163,25 +192,40 @@ async function apiRequest(path, payload){
   if (!response.ok) throw new Error(data.message || `Backend request failed (${response.status}). Check /api/health.`);
   return data;
 }
+
 async function beginCheckout(item){
   if (!window.apkFirebaseUser) { requestLoginForPurchase(item); return; }
   if (typeof window.Razorpay !== "function") { showToast("Razorpay Checkout did not load. Refresh and try again."); return; }
+
+  showCheckoutLoader("Preparing Payment...", "Connecting to Render payment server (may take 15-30s)...");
+
+  let loaderTimeout = setTimeout(() => {
+    const textEl = document.getElementById("checkout-loader-text");
+    if (textEl) textEl.textContent = "Server is waking up from idle state. Almost ready...";
+  }, 6000);
+
   try {
     const order = await apiRequest("/api/orders", {product_id:item.id});
+    clearTimeout(loaderTimeout);
+    hideCheckoutLoader();
+
     const options = {
       key:order.key_id, order_id:order.order_id, amount:order.amount, currency:order.currency || "INR",
       name:"APK Creator Pro", description:item.purchaseType === "credits" ? `${item.credits} additional build credits` : `${item.name} subscription`,
       theme:{color:"#ff9b45"}, prefill:{email:window.apkFirebaseUser.email || ""},
       handler:async function(response){
         try {
+          showCheckoutLoader("Verifying Payment...", "Confirming order with server...");
           const verified = await apiRequest("/api/payments/verify", {
             razorpay_payment_id:response.razorpay_payment_id,
             razorpay_order_id:response.razorpay_order_id,
             razorpay_signature:response.razorpay_signature
           });
+          hideCheckoutLoader();
           showToast(verified.message || "Payment verified and account updated.");
           await refreshRemoteAccount();
         } catch(error) {
+          hideCheckoutLoader();
           console.error("Payment verification failed", error);
           showToast("Payment is not yet confirmed in your account: " + error.message);
         }
@@ -190,8 +234,10 @@ async function beginCheckout(item){
     };
     new window.Razorpay(options).open();
   } catch(error) {
+    clearTimeout(loaderTimeout);
+    hideCheckoutLoader();
     console.error("Checkout setup failed", error);
-    showToast(error.message || "Unable to start checkout. Check backend settings.");
+    showToast(error.message || "Unable to start checkout. Payment server is starting up, please try again in a few seconds.");
   }
 }
 async function refreshRemoteAccount(){

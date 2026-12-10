@@ -63,6 +63,13 @@
     <div id="payment-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-plan-name">
         <div class="modal-content"><div class="modal-icon">✦</div><div id="modal-plan-name" class="modal-title">Plan Name</div><div id="modal-plan-price" class="modal-price">Price</div><p class="modal-text">Razorpay checkout is unavailable. This local preview can simulate activation for UI testing only; it does not verify or collect a real payment.</p><div class="modal-buttons"><button class="modal-btn modal-cancel" onclick="closeModal()">Cancel</button><button class="modal-btn modal-confirm" onclick="confirmPayment()">Simulate activation</button></div></div>
     </div>
+    <div id="checkout-loader" class="modal-overlay" role="dialog" aria-modal="true">
+        <div class="modal-content checkout-loader-content">
+            <div class="spinner"></div>
+            <div id="checkout-loader-title" class="modal-title">Connecting to Server...</div>
+            <p id="checkout-loader-text" class="modal-text">Waking up payment server (may take 15-30 seconds on cold start)...</p>
+        </div>
+    </div>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>

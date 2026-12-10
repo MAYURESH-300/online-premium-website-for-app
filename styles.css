@@ -8,5 +8,8 @@
 @media(max-width:800px){.featured-plan{grid-template-columns:repeat(2,minmax(0,1fr))}.plans-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.user-status-card{flex-wrap:wrap}.credits-status{margin-left:auto}.section-heading{align-items:flex-start}.scroll-hint{display:none}}
 @media(max-width:560px){.featured-plan{grid-template-columns:1fr}.container{width:calc(100% - 28px)}.hero{padding:35px 0 23px}h1{letter-spacing:-1.5px}.trust-row{gap:10px 16px}.user-status-card{padding:14px;gap:12px}.account-icon{width:34px;height:34px}.user-info{flex:1}.status-divider{display:none}.status-info{width:calc(50% - 8px);padding-left:46px}.credits-status{width:calc(50% - 8px);margin-left:0;padding-left:12px}.section-block{margin-bottom:38px}.section-heading h2{font-size:26px}.section-heading p{font-size:12px}.credit-card{flex-basis:220px;min-height:255px}.plans-grid{grid-template-columns:1fr}.plan-card{padding:22px}.platinum-section .plan-card{padding:22px}.site-footer{font-size:10px}.footer-right{letter-spacing:1px}}
 
-/* Google login panel */
+/* Google login panel & Checkout loader */
 .login-modal-content{position:relative;text-align:center}.login-close{position:absolute;right:15px;top:10px;border:0;background:transparent;color:#aaa;font-size:27px;cursor:pointer}.login-google-button{margin:0 0 8px}.login-modal-error{min-height:18px;color:#ff9d83;font-size:11px;margin-top:8px;overflow-wrap:anywhere}.account-auth-button{margin-top:8px}
+.checkout-loader-content{background:linear-gradient(145deg,#1c1a13,#110f0e);border:1px solid rgba(255,145,64,.38);border-radius:22px;padding:30px;max-width:400px;width:100%;text-align:center;box-shadow:0 25px 100px #000b}
+.spinner{width:36px;height:36px;border:3px solid rgba(255,155,69,.2);border-top-color:var(--gold);border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 16px}
+@keyframes spin{to{transform:rotate(360deg)}}
