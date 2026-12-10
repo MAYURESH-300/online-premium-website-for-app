@@ -60,8 +60,13 @@ function renderUserStatus(){
     else if (state.subscription) {
       const sub = state.subscription;
       const plan = String(sub.plan_type || "Premium");
-      const limit = Number(sub.daily_build_limit || 3);
-      planText = `${plan} · ${limit} builds/day`;
+      const limit = Number(state.dailyLimit || sub.daily_build_limit || 3);
+      const remaining = Number.isFinite(Number(state.dailyRemaining)) ? ` · ${Math.max(0, Number(state.dailyRemaining))} left today` : state.policyError ? " · quota unavailable" : "";
+      planText = `${plan} · ${limit} builds/day${remaining}`;
+    } else {
+      const limit = Number(state.dailyLimit || 3);
+      const remaining = Number.isFinite(Number(state.dailyRemaining)) ? ` · ${Math.max(0, Number(state.dailyRemaining))} left today` : state.policyError ? " · quota unavailable" : "";
+      planText = `You are on the Free plan · ${limit} builds/day${remaining}`;
     }
     // Credits alone do not count as a subscription: credit-only accounts remain on Free.
   }
@@ -198,6 +203,7 @@ async function beginCheckout(item){
   }
 }
 async function refreshRemoteAccount(){
+  if (typeof window.refreshApkRemoteAccount === "function") { await window.refreshApkRemoteAccount(); return; }
   const user = window.apkFirebaseUser;
   if (!user || !window.apkFirebase || !window.apkFirebase.database) return;
   window.apkRemoteAccountState = {uid:user.uid,loading:true,credits:0,subscription:null,subscriptionError:null,creditsError:null,error:null};

@@ -6,21 +6,62 @@
         "profile": {
           ".write": "auth != null && auth.uid === $uid",
           ".validate": "newData.hasChildren(['uid', 'email', 'providerId'])",
-          "uid": { ".validate": "newData.isString() && newData.val() === auth.uid" },
-          "email": { ".validate": "newData.isString() && newData.val() === auth.token.email" },
-          "displayName": { ".validate": "newData.isString() || !newData.exists()" },
-          "photoURL": { ".validate": "newData.isString() || !newData.exists()" },
-          "providerId": { ".validate": "newData.isString() && newData.val() === 'google.com'" },
-          "createdAt": { ".validate": "newData.isNumber() || !newData.exists()" },
-          "lastLoginAt": { ".validate": "newData.isNumber() || !newData.exists()" },
-          "updatedAt": { ".validate": "newData.isNumber() || !newData.exists()" },
-          "$other": { ".validate": false }
+          "uid": {
+            ".validate": "newData.isString() && newData.val() === auth.uid"
+          },
+          "email": {
+            ".validate": "newData.isString() && newData.val() === auth.token.email"
+          },
+          "displayName": {
+            ".validate": "newData.isString() || !newData.exists()"
+          },
+          "photoURL": {
+            ".validate": "newData.isString() || !newData.exists()"
+          },
+          "providerId": {
+            ".validate": "newData.isString() && newData.val() === 'google.com'"
+          },
+          "createdAt": {
+            ".validate": "newData.isNumber() || !newData.exists()"
+          },
+          "lastLoginAt": {
+            ".validate": "newData.isNumber() || !newData.exists()"
+          },
+          "updatedAt": {
+            ".validate": "newData.isNumber() || !newData.exists()"
+          },
+          "$other": {
+            ".validate": false
+          }
         },
-        "subscription": { ".write": false },
-        "credits": { ".write": false },
-        "payments": { ".write": false }
+        "subscription": {
+          ".write": false
+        },
+        "credits": {
+          ".write": false
+        },
+        "payments": {
+          ".write": false
+        },
+        "buildAccounting": {
+          ".write": false
+        },
+        "authSessions": {
+          ".write": false
+        }
       }
     },
-    "paymentOrders": { ".read": false, ".write": false }
+    "paymentOrders": {
+      ".read": false,
+      ".write": false
+    },
+    "authSyncSignal": {
+      ".read": true,
+      ".write": false
+    },
+    "authBridgeSessions": {
+      ".read": false,
+      ".write": false
+    }
   }
 }

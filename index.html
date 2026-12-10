@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#090909">
     <meta name="build-api-base" content="https://online-premium-website-for-app.onrender.com">
+    <meta name="apk-creator-web-url" content="https://android-studio-web-version-coral.vercel.app/">
     <title>APK Creator Pro — Plans & Build Credits</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -25,7 +26,8 @@
 
         <section class="user-status-card" aria-label="Account status">
             <div class="account-icon">◉</div>
-            <div class="user-info"><span class="muted-label">SIGNED IN AS</span><strong id="user-email" class="user-email">Guest User</strong></div>
+            <div class="user-info"><span class="muted-label">SIGNED IN AS</span><strong id="user-email" class="user-email">Guest User</strong>
+                <button type="button" id="sync-from-web-button" class="buy-btn account-auth-button" style="display:none">Sync from APK Creator Web</button></div>
             <div class="status-divider"></div>
             <div class="status-info"><span class="muted-label">CURRENT PLAN</span><strong id="user-status" class="active-plan-badge">Free Tier · 3 builds/day</strong></div>
             <div class="credits-status"><span class="credits-symbol">✦</span><div><span class="muted-label">AVAILABLE CREDITS</span><strong id="user-credits">0 builds</strong></div></div>
@@ -62,13 +64,6 @@
 
     <div id="payment-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-plan-name">
         <div class="modal-content"><div class="modal-icon">✦</div><div id="modal-plan-name" class="modal-title">Plan Name</div><div id="modal-plan-price" class="modal-price">Price</div><p class="modal-text">Razorpay checkout is unavailable. This local preview can simulate activation for UI testing only; it does not verify or collect a real payment.</p><div class="modal-buttons"><button class="modal-btn modal-cancel" onclick="closeModal()">Cancel</button><button class="modal-btn modal-confirm" onclick="confirmPayment()">Simulate activation</button></div></div>
-    </div>
-    <div id="checkout-loader" class="modal-overlay" role="dialog" aria-modal="true">
-        <div class="modal-content checkout-loader-content">
-            <div class="spinner"></div>
-            <div id="checkout-loader-title" class="modal-title">Connecting to Server...</div>
-            <p id="checkout-loader-text" class="modal-text">Waking up payment server (may take 15-30 seconds on cold start)...</p>
-        </div>
     </div>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
