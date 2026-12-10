@@ -1,5 +1,5 @@
 /* Firebase Web authentication and account synchronization.
- * Fill this config from Firebase Console > Project settings > Your apps > Web app.
+ * Shared across APK Creator Android Application & Web Portal.
  */
 const firebaseConfig = {
   apiKey: "AIzaSyAbvwg6v6my1yuBlHerehZ0Lc1TC26HQ3k",
@@ -27,12 +27,29 @@ const firebaseConfig = {
     if (errorEl) errorEl.textContent = message;
     console.warn(message);
   }
+
+  function getAndroidUser() {
+    try {
+      if (window.AndroidBridge && typeof window.AndroidBridge.getFirebaseUserJson === "function") {
+        const raw = window.AndroidBridge.getFirebaseUserJson();
+        if (raw && raw.indexOf("{") !== -1) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.uid) return parsed;
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
   function androidEmail() {
+    const androidUser = getAndroidUser();
+    if (androidUser && androidUser.email) return androidUser.email;
     try {
       return window.AndroidBridge && typeof window.AndroidBridge.getUserEmail === "function"
         ? (window.AndroidBridge.getUserEmail() || "") : "";
     } catch (_) { return ""; }
   }
+
   function renderAccountButton(user) {
     const emailEl = document.getElementById("user-email");
     let button = document.getElementById("firebase-account-button");
@@ -43,10 +60,11 @@ const firebaseConfig = {
       button.className = "buy-btn account-auth-button";
       emailEl.insertAdjacentElement("afterend", button);
     }
-    if (emailEl) emailEl.textContent = (user && user.email) || androidEmail() || "Guest User";
+    const currentEmail = (user && user.email) || androidEmail() || "Guest User";
+    if (emailEl) emailEl.textContent = currentEmail;
     if (button) {
-      button.textContent = user || androidEmail() ? "Sign out" : "Sign in with Google";
-      button.onclick = user ? window.signOutFromWebsite : () => window.showLoginPanel ? window.showLoginPanel() : window.signInWithGoogle();
+      button.textContent = (user || androidEmail()) ? "Sign out" : "Sign in with Google";
+      button.onclick = (user || androidEmail()) ? window.signOutFromWebsite : () => window.showLoginPanel ? window.showLoginPanel() : window.signInWithGoogle();
     }
   }
 
@@ -61,12 +79,12 @@ const firebaseConfig = {
         try { window.AndroidBridge.requestGoogleSignIn(); }
         catch (error) { loginError("Could not open Android Google Sign-In: " + (error.message || error)); }
       } else {
-        loginError("Sign in through Settings in the Android app, then reopen this page. The current Android bridge does not expose a sign-in launcher.");
+        loginError("Sign in through Settings in the Android app, then reopen this page.");
       }
       return;
     }
     if (!configured || !window.apkFirebase) {
-      loginError("Firebase Web configuration is incomplete. Fill the actual values in both firebase-auth.js files, then reload.");
+      loginError("Firebase Web configuration is incomplete.");
       return;
     }
     try {
@@ -76,14 +94,14 @@ const firebaseConfig = {
     } catch (error) {
       console.error("Google Sign-In failed:", error);
       loginError(error && error.code === "auth/unauthorized-domain"
-        ? "This domain is not authorized in Firebase Authentication > Settings > Authorized domains."
+        ? "This domain is not authorized in Firebase Authentication."
         : (error.message || "Google Sign-In failed. Please try again."));
     }
   };
 
   window.signOutFromWebsite = async function () {
-    if (window.AndroidBridge) {
-      loginError("Sign out using the Android app's Settings.");
+    if (window.AndroidBridge && typeof window.AndroidBridge.onSignOutRequested === "function") {
+      try { window.AndroidBridge.onSignOutRequested(); } catch (_) {}
       return;
     }
     if (window.apkFirebase && window.apkFirebase.auth) {
@@ -93,6 +111,7 @@ const firebaseConfig = {
   };
 
   async function syncProfile(user) {
+    if (!window.apkFirebase || !window.apkFirebase.database) return;
     const ref = window.apkFirebase.database.ref("users/" + user.uid + "/profile");
     const snapshot = await ref.once("value");
     const existing = snapshot.val() || {};
@@ -114,12 +133,12 @@ const firebaseConfig = {
 
   let accountLoadGeneration = 0;
   async function loadRemoteAccount(user) {
+    if (!window.apkFirebase || !window.apkFirebase.database) return;
     const uid = user.uid;
     const generation = ++accountLoadGeneration;
     window.apkRemoteAccountState = { uid, loading: true, credits: 0, subscription: null, subscriptionError: null, creditsError: null, error: null };
     if (typeof window.renderUserStatus === "function") window.renderUserStatus();
     const db = window.apkFirebase.database;
-    // Read subscription and credits independently. A missing subscription is not a Firebase error.
     const results = await Promise.allSettled([
       db.ref("users/" + uid + "/subscription").once("value"),
       db.ref("users/" + uid + "/credits/balance").once("value")
@@ -144,7 +163,7 @@ const firebaseConfig = {
   }
 
   if (!configured) {
-    console.error("Firebase config contains placeholders. Google Sign-In and database reads are not initialized.");
+    console.error("Firebase config contains placeholders. Database reads are not initialized.");
     document.addEventListener("DOMContentLoaded", () => {
       renderAccountButton(null);
       if (typeof window.renderUserStatus === "function") window.renderUserStatus();
@@ -157,25 +176,29 @@ const firebaseConfig = {
     window.apkFirebaseReady = true;
   } catch (error) {
     console.error("Firebase initialization failed:", error);
-    loginError("Firebase initialization failed. Check the Web App configuration and Realtime Database URL.");
+    loginError("Firebase initialization failed. Check Web App configuration.");
     return;
   }
 
+  // Check Android Bridge User
+  const androidUser = getAndroidUser();
+  if (androidUser) {
+    window.apkFirebaseUser = androidUser;
+    renderAccountButton(androidUser);
+    loadRemoteAccount(androidUser);
+  }
+
   window.apkFirebase.auth.onAuthStateChanged(async user => {
-    window.apkFirebaseUser = user;
-    if (user) {
-      window.apkRemoteAccountState = { uid: user.uid, loading: true, credits: 0, subscription: null, subscriptionError: null, creditsError: null, error: null };
-      renderAccountButton(user);
-      if (window.closeLoginPanel) window.closeLoginPanel(true); // hide modal without discarding the pending purchase
+    const activeUser = user || getAndroidUser();
+    window.apkFirebaseUser = activeUser;
+    if (activeUser) {
+      window.apkRemoteAccountState = { uid: activeUser.uid, loading: true, credits: 0, subscription: null, subscriptionError: null, creditsError: null, error: null };
+      renderAccountButton(activeUser);
+      if (window.closeLoginPanel) window.closeLoginPanel(true);
       if (typeof window.renderUserStatus === "function") window.renderUserStatus();
-      // Trigger the purchase-resume handler immediately after auth is confirmed.
-      window.dispatchEvent(new CustomEvent("apkcreator-auth-changed", { detail: { user: { uid: user.uid, email: user.email, displayName: user.displayName } } }));
-      try { await syncProfile(user); }
-      catch (error) {
-        window.apkProfileSyncState = { uid: user.uid, status: "write-failed", error: error && (error.code || error.message) };
-        console.error("Profile save failed. Check the Realtime Database URL and profile rules.", error);
-      }
-      await loadRemoteAccount(user);
+      window.dispatchEvent(new CustomEvent("apkcreator-auth-changed", { detail: { user: { uid: activeUser.uid, email: activeUser.email, displayName: activeUser.displayName } } }));
+      try { await syncProfile(activeUser); } catch (_) {}
+      await loadRemoteAccount(activeUser);
     } else {
       accountLoadGeneration++;
       window.apkRemoteAccountState = { uid: null, loading: false, credits: 0, subscription: null, subscriptionError: null, creditsError: null, error: null };
